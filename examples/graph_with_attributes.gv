@@ -1,0 +1,13 @@
+digraph G {
+    rankdir=LR;
+
+    node [shape=box];
+
+    A [label="Start"];
+    B [shape=circle];
+
+    A -> B [label="Step 1"];
+    B -> C [color=red];
+
+    C [shape=doublecircle];
+}

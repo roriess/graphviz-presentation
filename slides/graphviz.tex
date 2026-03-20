@@ -1,0 +1,254 @@
+\documentclass[10pt,xcolor=table]{beamer}
+
+\input{preamble} 
+
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{minted} 
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{svg} 
+
+\usetheme{Madrid}
+\usecolortheme{whale} 
+
+\title{Визуализация графа пакетом Graphviz}
+\subtitle{Библиотеки libcgraph и libgvc}
+\author{Парфёнова Виктория Вадимовна}
+\date{21.03.2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{frame}{Что такое Graphviz?}
+\begin{itemize}
+    \item Программа с открытым исходным кодом для визуализации графов
+    \item Описание графов на языке \texttt{DOT}
+    \item Выходные форматы: PNG, SVG, PDF, PostScript и др.
+    \item Набор библиотек для интеграции в приложения (C, Python, и др.)
+\end{itemize}
+\end{frame}
+
+\section{Язык DOT}
+\label{sec:dot}
+\begin{frame}[fragile]{Язык DOT: примеры}
+\lefting
+Ориентированный граф
+\begin{minted}{dot}
+digraph G {
+    A -> B;       
+    B -> C;
+    C -> A;
+}
+\end{minted}
+\lefting
+Неориентированный граф
+\begin{minted}{dot}
+graph G {
+    A -- B;       
+    B -- C;
+    C -- A;
+}
+\end{minted}
+\end{frame}
+
+\begin{frame}[fragile]{Подграфы в Graphviz}
+\begin{minted}{dot}
+digraph G {
+    subgraph cluster_alpha {
+        A; B; C;
+    }
+    subgraph beta {
+        D; E; F;
+    }
+    A -> D;
+    B -> E;
+    C -> F;
+}
+\end{minted}
+\end{frame}
+
+\begin{frame}[fragile]{Основные атрибуты DOT: узлы и рёбра}
+\textbf{Узлы (nodes)} 
+\begin{minted}{dot}
+node [shape=box, color=red, style=filled, fillcolor=lightblue,
+      fontcolor=blue, fontsize=12];
+A [shape=circle, color=green, label="Start"];
+\end{minted}
+\textbf{Формы:} box, circle, ellipse, diamond, plaintext, record и тд.
+\vfill
+\textbf{Рёбра (edges)}
+\begin{minted}{dot}
+edge [color=gray, arrowhead=normal, style=dashed];
+A -> B [arrowsize=2.0, label="Transition", fontcolor=red,
+        arrowhead=diamond, dir=both];
+\end{minted}
+\medskip \\
+\textbf{Стрелки:} normal, inv, dot, none, tee, empty, diamond, box, crow \\
+\textbf{Стили линий:} solid, dashed, dotted, bold, invis
+\end{frame}
+
+\begin{frame}[fragile]{Атрибуты графа и пример}
+\textbf{Граф}
+\begin{minted}{dot}
+graph [bgcolor=lightgrey, rankdir=LR, nodesep=0.5, ranksep=0.75];
+\end{minted}
+\medskip \\
+\textbf{Глобальные настройки:} rankdir (TB, LR, BT, RL), splines, concentrate, overlap, size, page, ratio, orientation
+\bigskip \\
+\textbf{Пример графа}
+\begin{minted}{dot}
+digraph G {
+  rankdir=LR;
+  node [shape=box];
+  A [label="Start"];
+  B [shape=circle];
+  A -> B [label="Step 1"];
+  B -> C [color=red];
+  C [shape=doublecircle];
+}
+\end{minted}
+\end{frame}
+
+\begin{frame}[fragile]
+    \frametitle{Запуск утилиты \texttt{dot} (командная строка)}
+    \begin{itemize}
+        \item Общий синтаксис:
+        \begin{lstlisting}[language=bash]
+dot [флаги] file.dot
+        \end{lstlisting}
+        \item Основные флаги:
+        \begin{itemize}
+            \item \texttt{-Tpng}, \texttt{-Tsvg}, \texttt{-Tpdf}, \texttt{-Tps} — выбор выходного формата
+            \item \texttt{-o filename} — задать имя выходного файла
+            \item \texttt{-Kdot}, \texttt{-Kneato}, \texttt{-Ktwopi} — выбрать алгоритм компоновки (по умолчанию \texttt{-Kdot})
+            \item \texttt{-O} — автоматически сгенерировать имя выходного файла (из входного + расширение формата)
+        \end{itemize}
+        \item Пример генерации PNG:
+        \begin{lstlisting}[language=bash]
+dot -Tpng mytree.dot -o mytree.png
+        \end{lstlisting}
+    \end{itemize}
+\end{frame}
+
+\begin{frame}[fragile]
+    \frametitle{Основные алгоритмы компоновки (ключи \texttt{-K})}
+    \begin{itemize}
+        \item \texttt{dot} — Подходит для деревьев, направленных графов, организует узлы по уровням. \textit{Пример: блок-схемы, деревья}
+        \item \texttt{neato} — Использует алгоритм минимизации энергии. Подходит для ненаправленных графов среднего размера. \textit{Пример: сети, социальные графы}
+        \item \texttt{twopi} — Узлы располагаются на концентрических окружностях. \textit{Пример: звёздные структуры, центрированные графы}        
+    \end{itemize}
+\end{frame}
+
+\section{Библиотеки C}
+\label{sec:c_api}
+\begin{frame}{Архитектура C-библиотек}
+    Graphviz предоставляет два основных компонента для работы на чистом C:
+    
+\begin{itemize}
+    \item \textbf{libcgraph} — создание и редактирование графов (узлы, рёбра, атрибуты)
+    
+    \item \textbf{libgvc} — расчёт расположения (layout) и рендеринг в файл/буфер
+\end{itemize}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Основные функции C API}
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{|l|p{5.5cm}|}
+        \hline
+        \textbf{Функция} & \textbf{Назначение} \\
+        \hline
+        \texttt{gvContext()} & Создать контекст \\
+        \hline
+        \texttt{agopen(name, type, NULL)} & Создать новый граф \\
+        \hline
+        \texttt{agnode(g, name, 1)} & Добавить узел \\
+        \hline
+        \texttt{agedge(g, tail, head, NULL, 1)} & Добавить ребро \\
+        \hline
+        \texttt{agsafeset(obj, attr, value, "")} & Установить атрибут\\
+        \hline
+        \texttt{gvLayout(gvc, g, engine)} & Рассчитать размещение  \\
+        \hline
+        \texttt{gvRender(gvc, g, format, FILE*)} & Вывести результат \\
+        \hline
+        \texttt{gvFreeLayout(gvc, g)} & Освободить память \\
+        \hline
+        \texttt{agclose(g)} & Закрыть граф \\
+        \hline
+        \texttt{gvFreeContext(gvc)} & Удалить контекст \\
+        \hline
+    \end{tabular}
+\end{frame}
+
+\begin{frame}{Атрибуты узлов и рёбер}
+\begin{table}[]
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Объект} & \textbf{Примеры атрибутов} \\ \hline
+Узел & \texttt{shape=box}, \texttt{color=red}, \texttt{style=filled} \\ \hline
+Ребро & \texttt{color=blue}, \texttt{arrowhead=diamond}, \texttt{style=dashed} \\ \hline
+Граф & \texttt{rankdir=LR}, \texttt{label="My graph"} \\ \hline
+\end{tabular}%
+}
+\end{table}
+Пример установки:
+\inputminted{c}{Code/attrs.c}
+\end{frame}
+
+\begin{frame}[fragile]
+    \frametitle{Запуск программы на C (библиотека \texttt{libgvc})}
+    \begin{itemize}
+        \item Подключение библиотеки:
+        \begin{lstlisting}[language=C]
+#include <graphviz/gvc.h>
+        \end{lstlisting}
+        \item Базовая команда компиляции (нужны флаги линковки):
+        \begin{lstlisting}[language=bash]
+gcc program.c -o myprog -lgvc -lcgraph
+        \end{lstlisting}
+        \item Запуск с теми же флагами, что и утилита \texttt{dot}:
+        \begin{lstlisting}[language=bash]
+./myprog -Tpng -o output.png
+        \end{lstlisting}
+    \end{itemize}
+\end{frame}
+
+\section{Пример программы (библиотека \texttt{libgvc})}
+\label{sec:example}
+\begin{frame}[fragile]{Пример программы на C}
+\inputminted[linenos]{c}{Code/example.c}
+\end{frame}
+
+\begin{frame}[fragile]
+    \frametitle{Запуск программы на C (библиотека \texttt{libgvc})}
+    \begin{itemize}
+        \item Подключение библиотеки:
+        \begin{lstlisting}[language=C]
+#include <graphviz/gvc.h>
+        \end{lstlisting}
+        \item Базовая команда компиляции (нужны флаги линковки):
+        \begin{lstlisting}[language=bash]
+gcc program.c -o myprog -lgvc -lcgraph
+        \end{lstlisting}
+        \item Запуск с теми же флагами, что и утилита \texttt{dot}:
+        \begin{lstlisting}[language=bash]
+./myprog -Tpng -o output.png
+        \end{lstlisting}
+    \end{itemize}
+\end{frame}
+
+\section{Заключение}
+\label{sec:conclusion}
+\begin{frame}{Заключение}
+\begin{itemize}
+    \item Graphviz — гибкий инструмент для визуализации графов
+    \item C API позволяет встраивать генерацию диаграмм в приложения
+    \item Основные шаги: создать контекст, построить граф, выполнить layout, отрендерить
+    \item Документация: \href{https://graphviz.org/documentation/}{graphviz.org/documentation/}
+\end{itemize}
+\end{frame}
+\end{document}
