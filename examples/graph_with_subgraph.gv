@@ -1,0 +1,11 @@
+digraph G {
+    subgraph cluster_alpha {
+        A; B; C;
+    }
+    subgraph beta {
+        D; E; F;
+    }
+    A -> D;
+    B -> E;
+    C -> F;
+}
