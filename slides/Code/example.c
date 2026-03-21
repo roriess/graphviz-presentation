@@ -1,15 +1,20 @@
 #include <graphviz/gvc.h>
 
 int main() {
-    GVC_t *gvc = gvContext();               
-    graph_t *g = agopen("G", Agdirected, 0); 
+    GVC_t *gvc = gvContext();
+    if (gvc == NULL) return 1;
 
+    Agraph_t *g = agopen("G", Agdirected, NULL);
+    if (g == NULL) {
+        gvFreeContext(gvc); 
+        return 1;
+    }
     Agnode_t *a = agnode(g, "A", 1);        
     Agnode_t *b = agnode(g, "B", 1);
-    agedge(g, a, b, 0, 1);                   
+    agedge(g, a, b, NULL, 1);                   
 
     gvLayout(gvc, g, "dot");                  
-    gvRender(gvc, g, "png", stdout);          
+    gvRenderFilename(gvc, g, "png", "graph.png");          
 
     gvFreeLayout(gvc, g);                      
     agclose(g);

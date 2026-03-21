@@ -154,31 +154,41 @@ dot -Tpng mytree.dot -o mytree.png
 \end{frame}
 
 \begin{frame}
-    \frametitle{Основные функции C API}
+    \frametitle{Основные функции C API (часть 1)}
     \renewcommand{\arraystretch}{1.4}
-    \begin{tabular}{|l|p{5.5cm}|}
+    \begin{tabular}{|p{7cm}|p{4cm}|}
         \hline
         \textbf{Функция} & \textbf{Назначение} \\
         \hline
-        \texttt{gvContext()} & Создать контекст \\
+        \texttt{GVC\_t *gvContext(void)} & Создать контекст \\
         \hline
-        \texttt{agopen(name, type, NULL)} & Создать новый граф \\
+        \texttt{Agraph\_t *agopen(const char *name, Agdesc\_t kind, Agdisc\_t *disc)} & Создать новый граф \\
         \hline
-        \texttt{agnode(g, name, 1)} & Добавить узел \\
+        \texttt{Agnode\_t *agnode(Agraph\_t *g, const char *name, int flag)} & Добавить узел \\
         \hline
-        \texttt{agedge(g, tail, head, NULL, 1)} & Добавить ребро \\
+        \texttt{Agedge\_t *agedge(Agraph\_t *g, Agnode\_t *tail, Agnode\_t *head, const char *name, int flag)} & Добавить ребро \\
         \hline
-        \texttt{agsafeset(obj, attr, value, "")} & Установить атрибут\\
+        \texttt{int agsafeset(void *obj, const char *attr, const char *value, const char *def)} & Установить атрибут \\
         \hline
-        \texttt{gvLayout(gvc, g, engine)} & Рассчитать размещение  \\
+    \end{tabular}
+\end{frame}
+
+\begin{frame}
+    \frametitle{Основные функции C API (часть 2)}
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{|p{7cm}|p{4cm}|}
         \hline
-        \texttt{gvRender(gvc, g, format, FILE*)} & Вывести результат \\
+        \textbf{Функция} & \textbf{Назначение} \\
         \hline
-        \texttt{gvFreeLayout(gvc, g)} & Освободить память \\
+        \texttt{int gvLayout(GVC\_t *gvc, Agraph\_t *g, const char *engine)} & Рассчитать размещение \\
         \hline
-        \texttt{agclose(g)} & Закрыть граф \\
+        \texttt{int gvRenderFilename(GVC\_t *gvc, Agraph\_t *g, const char *format, const char *filename} & Вывести результат \\
         \hline
-        \texttt{gvFreeContext(gvc)} & Удалить контекст \\
+        \texttt{int gvFreeLayout(GVC\_t *gvc, Agraph\_t *g)} & Освободить память \\
+        \hline
+        \texttt{int agclose(Agraph\_t *g)} & Закрыть граф \\
+        \hline
+        \texttt{void gvFreeContext(GVC\_t *gvc)} & Удалить контекст \\
         \hline
     \end{tabular}
 \end{frame}
@@ -220,6 +230,7 @@ gcc program.c -o myprog -lgvc -lcgraph
 \section{Пример программы (библиотека \texttt{libgvc})}
 \label{sec:example}
 \begin{frame}[fragile]{Пример программы на C}
+\footnotesize
 \inputminted[linenos]{c}{Code/example.c}
 \end{frame}
 
